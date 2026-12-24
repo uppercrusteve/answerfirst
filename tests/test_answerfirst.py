@@ -3,6 +3,7 @@
 覆盖：好答案通过、寒暄/复述/计划前置、长代码先贴、只有过程无结论、长段/长句、
 中英文、代码围栏/表格/标题不误计、结束语、阈值、JSON 与退出码。
 """
+
 from __future__ import annotations
 
 import json
@@ -77,7 +78,8 @@ NEUTRAL_ZH = (
 )
 
 LEAD_LONG = (
-    "The cache layer stores each response under a key derived from the URL and the user identifier. " * 6
+    "The cache layer stores each response under a key derived from the URL and the user identifier. "
+    * 6
     + "\n\nNext, run `pytest -q` to verify.\n"
 )
 
@@ -114,17 +116,28 @@ class TestGoodReplies(unittest.TestCase):
         self.assertIsNotNone(r["metrics"]["lead"])
         self.assertEqual(r["metrics"]["lead"]["line"], 3)
         self.assertEqual(r["metrics"]["first_structural_block"]["kind"], "heading")
-        self.assertEqual(r["metrics"]["first_structural_block"]["prose_units_before"], 0)
+        self.assertEqual(
+            r["metrics"]["first_structural_block"]["prose_units_before"], 0
+        )
 
     def test_conclusion_then_very_long_code_does_not_penalize_code(self):
         short = "结论：把连接池大小调到 20 即可。\n\n下一步：重启服务验证。\n"
-        long = "结论：把连接池大小调到 20 即可。\n\n" + code_block(300) + "\n下一步：重启服务验证。\n"
+        long = (
+            "结论：把连接池大小调到 20 即可。\n\n"
+            + code_block(300)
+            + "\n下一步：重启服务验证。\n"
+        )
         r_short, r_long = af.analyze(short), af.analyze(long)
         self.assertTrue(r_long["passed"], r_long["findings"])
         self.assertEqual(warns(r_long), [])
         self.assertEqual(r_long["metrics"]["code_lines"], 300)
-        self.assertEqual(r_long["metrics"]["total_units"], r_short["metrics"]["total_units"])
-        self.assertEqual(r_long["metrics"]["longest_paragraph"]["units"], r_short["metrics"]["longest_paragraph"]["units"])
+        self.assertEqual(
+            r_long["metrics"]["total_units"], r_short["metrics"]["total_units"]
+        )
+        self.assertEqual(
+            r_long["metrics"]["longest_paragraph"]["units"],
+            r_short["metrics"]["longest_paragraph"]["units"],
+        )
 
     def test_code_only_reply_passes_with_info(self):
         r = af.analyze(code_block(60))
@@ -135,7 +148,9 @@ class TestGoodReplies(unittest.TestCase):
         self.assertEqual(r["metrics"]["total_units"], 0)
 
     def test_table_only_reply_passes_with_info(self):
-        r = af.analyze("| 维度 | A | B |\n|---|---|---|\n| 成本 | 低 | 高 |\n| 延迟 | 10ms | 80ms |\n")
+        r = af.analyze(
+            "| 维度 | A | B |\n|---|---|---|\n| 成本 | 低 | 高 |\n| 延迟 | 10ms | 80ms |\n"
+        )
         self.assertTrue(r["passed"])
         self.assertEqual(warns(r), [])
         self.assertIn("structured_only_reply", infos(r))
@@ -185,7 +200,9 @@ class TestGoodReplies(unittest.TestCase):
 
 class TestOpeningIssues(unittest.TestCase):
     def test_filler_greeting_english_warns(self):
-        r = af.analyze("Great question! The bug is in `auth.py` because the connection is closed twice. Remove line 42.")
+        r = af.analyze(
+            "Great question! The bug is in `auth.py` because the connection is closed twice. Remove line 42."
+        )
         self.assertFalse(r["passed"])
         self.assertEqual(r["verdict"], "revise")
         self.assertEqual(r["grade"], "B")
@@ -209,7 +226,9 @@ class TestOpeningIssues(unittest.TestCase):
         self.assertEqual(f["line"], 1)
 
     def test_filler_and_plan_both_reported(self):
-        r = af.analyze("Sure! Let me check it.\n\nThe bug is a typo in config.py line 8; change the port.")
+        r = af.analyze(
+            "Sure! Let me check it.\n\nThe bug is a typo in config.py line 8; change the port."
+        )
         self.assertFalse(r["passed"])
         self.assertEqual(sorted(warns(r)), ["filler_opening", "plan_before_conclusion"])
         self.assertEqual(r["score"], 76.0)
@@ -219,14 +238,18 @@ class TestOpeningIssues(unittest.TestCase):
         self.assertEqual(by_rule["plan_before_conclusion"]["offset"], 6)
 
     def test_repeats_question_then_conclusion_chinese_warns(self):
-        r = af.analyze("你问的是为什么测试会失败。原因是 fixture 重复关闭了连接，删掉第 42 行即可。")
+        r = af.analyze(
+            "你问的是为什么测试会失败。原因是 fixture 重复关闭了连接，删掉第 42 行即可。"
+        )
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["restates_question"])
         f = next(f for f in r["findings"] if f["rule"] == "restates_question")
         self.assertEqual((f["line"], f["offset"]), (1, 0))
 
     def test_repeats_question_english_warns(self):
-        r = af.analyze("You asked why the tests fail. The fixture closes the shared connection twice, so remove line 42.")
+        r = af.analyze(
+            "You asked why the tests fail. The fixture closes the shared connection twice, so remove line 42."
+        )
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["restates_question"])
 
@@ -240,7 +263,9 @@ class TestOpeningIssues(unittest.TestCase):
         self.assertEqual(f["line"], 1)
 
     def test_plan_before_conclusion_chinese_warns(self):
-        r = af.analyze("我先看一下代码。\n\n原因是端口写错了，把 `config.py` 第 8 行的 5432 改成 5433 即可。")
+        r = af.analyze(
+            "我先看一下代码。\n\n原因是端口写错了，把 `config.py` 第 8 行的 5432 改成 5433 即可。"
+        )
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["plan_before_conclusion"])
 
@@ -294,20 +319,32 @@ class TestProcessOnly(unittest.TestCase):
 
 class TestLengthThresholds(unittest.TestCase):
     def test_long_nonlead_paragraph_english_warns(self):
-        text = "结论：缓存实现需要拆分。\n\n" + (NEUTRAL + " ") * 4 + "\n\nNext, run `pytest -q` to verify.\n"
+        text = (
+            "结论：缓存实现需要拆分。\n\n"
+            + (NEUTRAL + " ") * 4
+            + "\n\nNext, run `pytest -q` to verify.\n"
+        )
         r = af.analyze(text)
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["paragraph_long"])
-        self.assertGreater(r["metrics"]["longest_paragraph"]["units"], af.DEFAULT_MAX_PARAGRAPH_WORDS)
+        self.assertGreater(
+            r["metrics"]["longest_paragraph"]["units"], af.DEFAULT_MAX_PARAGRAPH_WORDS
+        )
         r2 = af.analyze(text, max_paragraph_words=500)
         self.assertTrue(r2["passed"], r2["findings"])
 
     def test_long_nonlead_paragraph_chinese_warns(self):
-        text = "结论：缓存实现需要拆分。\n\n" + ("缓存层会保存每个响应。" * 30) + "\n\n下一步：运行 `pytest -q` 验证。\n"
+        text = (
+            "结论：缓存实现需要拆分。\n\n"
+            + ("缓存层会保存每个响应。" * 30)
+            + "\n\n下一步：运行 `pytest -q` 验证。\n"
+        )
         r = af.analyze(text)
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["paragraph_long"])
-        self.assertGreater(r["metrics"]["longest_paragraph"]["units"], af.DEFAULT_MAX_PARAGRAPH_WORDS)
+        self.assertGreater(
+            r["metrics"]["longest_paragraph"]["units"], af.DEFAULT_MAX_PARAGRAPH_WORDS
+        )
         r2 = af.analyze(text, max_paragraph_words=500)
         self.assertTrue(r2["passed"], r2["findings"])
 
@@ -318,11 +355,17 @@ class TestLengthThresholds(unittest.TestCase):
             "whole operation again without any delay or backoff whatsoever so the queue keeps growing until the memory "
             "limit is reached and the process is restarted by the supervisor and it ends here."
         )
-        text = "The cause is a stale key in the cache, and the fix is to clear it now.\n\n" + long_sentence + "\n\nNext, run `pytest -q` to verify.\n"
+        text = (
+            "The cause is a stale key in the cache, and the fix is to clear it now.\n\n"
+            + long_sentence
+            + "\n\nNext, run `pytest -q` to verify.\n"
+        )
         r = af.analyze(text)
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["sentence_long"])
-        self.assertGreater(r["metrics"]["longest_sentence"]["units"], af.DEFAULT_MAX_SENTENCE_WORDS)
+        self.assertGreater(
+            r["metrics"]["longest_sentence"]["units"], af.DEFAULT_MAX_SENTENCE_WORDS
+        )
         r2 = af.analyze(text, max_sentence_words=100)
         self.assertTrue(r2["passed"], r2["findings"])
 
@@ -331,16 +374,26 @@ class TestLengthThresholds(unittest.TestCase):
             "缓存层会把每个响应保存在由地址和用户标识派生出的键下面同时工作线程池会把每个待处理请求一直留在内存里"
             "直到上游服务返回响应或者配置的超时时间到期然后它会从头重试整个操作而且没有任何退避策略并且记录大量重复日志。"
         )
-        text = "结论：缓存实现需要拆分。\n\n" + long_sentence + "\n\n下一步：运行 `pytest -q` 验证。\n"
+        text = (
+            "结论：缓存实现需要拆分。\n\n"
+            + long_sentence
+            + "\n\n下一步：运行 `pytest -q` 验证。\n"
+        )
         r = af.analyze(text)
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["sentence_long"])
-        self.assertGreater(r["metrics"]["longest_sentence"]["units"], af.DEFAULT_MAX_SENTENCE_WORDS)
+        self.assertGreater(
+            r["metrics"]["longest_sentence"]["units"], af.DEFAULT_MAX_SENTENCE_WORDS
+        )
         r2 = af.analyze(text, max_sentence_words=300)
         self.assertTrue(r2["passed"], r2["findings"])
 
     def test_total_reading_limit_can_be_tuned(self):
-        text = "结论：缓存实现需要拆分。\n\n" + (NEUTRAL + " ") * 2 + "\n\nNext, run `pytest -q` to verify.\n"
+        text = (
+            "结论：缓存实现需要拆分。\n\n"
+            + (NEUTRAL + " ") * 2
+            + "\n\nNext, run `pytest -q` to verify.\n"
+        )
         self.assertTrue(af.analyze(text)["passed"])
         r = af.analyze(text, max_total_words=50)
         self.assertFalse(r["passed"])
@@ -348,7 +401,16 @@ class TestLengthThresholds(unittest.TestCase):
         self.assertEqual(r["score"], 88.0)
 
     def test_grade_bands_and_minimum_warn_weight(self):
-        cases = [(100, "A"), (90, "A"), (89.9, "B"), (75, "B"), (74.9, "C"), (60, "C"), (59.9, "D"), (0, "D")]
+        cases = [
+            (100, "A"),
+            (90, "A"),
+            (89.9, "B"),
+            (75, "B"),
+            (74.9, "C"),
+            (60, "C"),
+            (59.9, "D"),
+            (0, "D"),
+        ]
         for score, grade in cases:
             with self.subTest(score=score):
                 self.assertEqual(af.grade_for(score), grade)
@@ -359,7 +421,10 @@ class TestLengthThresholds(unittest.TestCase):
 
 class TestCodeAndMarkdown(unittest.TestCase):
     def test_long_code_first_then_explanation_warns(self):
-        text = code_block(12) + "\nThe cause is that the fixture closes the shared connection twice. Remove line 42.\n"
+        text = (
+            code_block(12)
+            + "\nThe cause is that the fixture closes the shared connection twice. Remove line 42.\n"
+        )
         r = af.analyze(text)
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["code_before_conclusion"])
@@ -377,29 +442,52 @@ class TestCodeAndMarkdown(unittest.TestCase):
         self.assertEqual(warns(r), [])
 
     def test_code_fence_content_is_never_counted_as_prose(self):
-        fake_prose = "好的，我先看看你的代码。\n\n" + ("这是一段非常长的假正文，结论被埋在代码里。" * 80)
-        text = "结论：直接删除第 42 行。\n\n```markdown\n" + fake_prose + "\n```\n\n下一步：运行 `pytest -q` 验证。\n"
+        fake_prose = "好的，我先看看你的代码。\n\n" + (
+            "这是一段非常长的假正文，结论被埋在代码里。" * 80
+        )
+        text = (
+            "结论：直接删除第 42 行。\n\n```markdown\n"
+            + fake_prose
+            + "\n```\n\n下一步：运行 `pytest -q` 验证。\n"
+        )
         r = af.analyze(text)
         self.assertTrue(r["passed"], r["findings"])
-        expected = af.count_units("结论：直接删除第 42 行。") + af.count_units("下一步：运行 `pytest -q` 验证。")
+        expected = af.count_units("结论：直接删除第 42 行。") + af.count_units(
+            "下一步：运行 `pytest -q` 验证。"
+        )
         self.assertEqual(r["metrics"]["total_units"], expected)
-        self.assertEqual(r["metrics"]["code_lines"], len([ln for ln in fake_prose.splitlines() if ln.strip()]))
+        self.assertEqual(
+            r["metrics"]["code_lines"],
+            len([ln for ln in fake_prose.splitlines() if ln.strip()]),
+        )
         self.assertEqual(warns(r), [])
 
     def test_tilde_fence_is_also_ignored(self):
-        text = "结论：删除第 42 行即可。\n\n~~~text\n" + ("Conclusion buried? " * 200) + "\n~~~\n\n下一步：运行测试。\n"
+        text = (
+            "结论：删除第 42 行即可。\n\n~~~text\n"
+            + ("Conclusion buried? " * 200)
+            + "\n~~~\n\n下一步：运行测试。\n"
+        )
         r = af.analyze(text)
         self.assertTrue(r["passed"], r["findings"])
         self.assertEqual(r["metrics"]["code_lines"], 1)
-        self.assertEqual(r["metrics"]["total_units"], af.count_units("结论：删除第 42 行即可。") + af.count_units("下一步：运行测试。"))
+        self.assertEqual(
+            r["metrics"]["total_units"],
+            af.count_units("结论：删除第 42 行即可。")
+            + af.count_units("下一步：运行测试。"),
+        )
 
     def test_unclosed_fence_is_treated_as_code_and_reported_as_info(self):
-        text = "结论：把连接池调到 20。\n\n```python\n" + "\n".join(f"x{i} = {i}" for i in range(20))
+        text = "结论：把连接池调到 20。\n\n```python\n" + "\n".join(
+            f"x{i} = {i}" for i in range(20)
+        )
         r = af.analyze(text)
         self.assertTrue(r["passed"], r["findings"])
         self.assertIn("unclosed_code_fence", infos(r))
         self.assertEqual(r["metrics"]["code_lines"], 20)
-        self.assertEqual(r["metrics"]["total_units"], af.count_units("结论：把连接池调到 20。"))
+        self.assertEqual(
+            r["metrics"]["total_units"], af.count_units("结论：把连接池调到 20。")
+        )
 
     def test_heading_only_reply_is_info_pass(self):
         r = af.analyze("# 结论\n")
@@ -419,7 +507,11 @@ class TestCodeAndMarkdown(unittest.TestCase):
 
 class TestEnding(unittest.TestCase):
     def test_vague_ending_english_warns_when_long(self):
-        text = "Three files are involved in this change.\n\n" + NEUTRAL + " The tests cover each branch separately.\n\nHope this helps!\n"
+        text = (
+            "Three files are involved in this change.\n\n"
+            + NEUTRAL
+            + " The tests cover each branch separately.\n\nHope this helps!\n"
+        )
         r = af.analyze(text)
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["vague_ending"])
@@ -427,7 +519,11 @@ class TestEnding(unittest.TestCase):
         self.assertGreaterEqual(r["metrics"]["total_units"], 60)
 
     def test_vague_ending_chinese_warns_when_long(self):
-        text = "这次改动涉及三个文件。\n\n" + (NEUTRAL_ZH + " ") * 2 + "\n\n希望以上对你有帮助！\n"
+        text = (
+            "这次改动涉及三个文件。\n\n"
+            + (NEUTRAL_ZH + " ") * 2
+            + "\n\n希望以上对你有帮助！\n"
+        )
         r = af.analyze(text)
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["vague_ending"])
@@ -439,7 +535,11 @@ class TestEnding(unittest.TestCase):
         self.assertIn("generic_closer", infos(r))
 
     def test_long_reply_without_next_step_or_conclusion_warns(self):
-        text = "Three files are involved in this change.\n\n" + (NEUTRAL + " ") * 3 + "\n\nThe configuration file remains in the repository for future reference.\n"
+        text = (
+            "Three files are involved in this change.\n\n"
+            + (NEUTRAL + " ") * 3
+            + "\n\nThe configuration file remains in the repository for future reference.\n"
+        )
         r = af.analyze(text)
         self.assertFalse(r["passed"])
         self.assertEqual(warns(r), ["missing_next_step"])
@@ -448,7 +548,11 @@ class TestEnding(unittest.TestCase):
         self.assertFalse(r["metrics"]["ending"]["conclusion_cue"])
 
     def test_long_reply_with_next_step_passes(self):
-        text = "Three files are involved in this change.\n\n" + (NEUTRAL + " ") * 3 + "\n\nNext, run `pytest -q` to verify.\n"
+        text = (
+            "Three files are involved in this change.\n\n"
+            + (NEUTRAL + " ") * 3
+            + "\n\nNext, run `pytest -q` to verify.\n"
+        )
         r = af.analyze(text)
         self.assertTrue(r["passed"], r["findings"])
         self.assertTrue(r["metrics"]["ending"]["next_step"])
@@ -462,7 +566,10 @@ class TestEnding(unittest.TestCase):
         self.assertTrue(r["metrics"]["ending"]["conclusion_cue"])
 
     def test_action_list_at_end_counts_as_next_step(self):
-        text = "结论：连接被重复关闭，需要改 `auth.py`。\n\n" + "1. Remove line 42.\n2. Run `pytest -q` to verify.\n"
+        text = (
+            "结论：连接被重复关闭，需要改 `auth.py`。\n\n"
+            + "1. Remove line 42.\n2. Run `pytest -q` to verify.\n"
+        )
         r = af.analyze(text)
         self.assertTrue(r["passed"], r["findings"])
         self.assertEqual(r["metrics"]["ending"]["kind"], "list")
@@ -478,16 +585,29 @@ class TestCliAndIo(unittest.TestCase):
             empty = d / "empty.md"
             binary = d / "binary.md"
             good.write_text(GOOD_EN, encoding="utf-8")
-            bad.write_text("Great question! The bug is a typo in config.py line 8.", encoding="utf-8")
+            bad.write_text(
+                "Great question! The bug is a typo in config.py line 8.",
+                encoding="utf-8",
+            )
             empty.write_text("  \n\t\n", encoding="utf-8")
             binary.write_bytes(b"\xff\xfe\x00\x80bad")
 
             p_good = run_cli("--json", str(good))
             self.assertEqual(p_good.returncode, 0, p_good.stderr)
             data = json.loads(p_good.stdout)
-            for key in ("score", "grade", "findings", "metrics", "thresholds", "verdict", "passed"):
+            for key in (
+                "score",
+                "grade",
+                "findings",
+                "metrics",
+                "thresholds",
+                "verdict",
+                "passed",
+            ):
                 self.assertIn(key, data)
-            self.assertEqual((data["score"], data["grade"], data["verdict"]), (100.0, "A", "pass"))
+            self.assertEqual(
+                (data["score"], data["grade"], data["verdict"]), (100.0, "A", "pass")
+            )
 
             p_bad = run_cli("--json", str(bad))
             self.assertEqual(p_bad.returncode, 1, p_bad.stderr)
@@ -519,7 +639,9 @@ class TestCliAndIo(unittest.TestCase):
         p_default = run_cli("--json", "-", stdin_text=LEAD_LONG)
         self.assertEqual(p_default.returncode, 1)
         self.assertIn("lead_long", warns(json.loads(p_default.stdout)))
-        p_loose = run_cli("--json", "--max-lead-words", "200", "-", stdin_text=LEAD_LONG)
+        p_loose = run_cli(
+            "--json", "--max-lead-words", "200", "-", stdin_text=LEAD_LONG
+        )
         self.assertEqual(p_loose.returncode, 0, p_loose.stderr)
         data = json.loads(p_loose.stdout)
         self.assertEqual(data["thresholds"]["max_lead_words"], 200)
@@ -537,7 +659,9 @@ class TestCliAndIo(unittest.TestCase):
         self.assertEqual(p4.returncode, 2)
 
     def test_human_report_is_chinese_with_locations(self):
-        p = run_cli("-", stdin_text="Great question! The bug is a typo in config.py line 8.")
+        p = run_cli(
+            "-", stdin_text="Great question! The bug is a typo in config.py line 8."
+        )
         self.assertEqual(p.returncode, 1)
         out = p.stdout
         self.assertIn("需改写", out)
@@ -586,7 +710,10 @@ class TestUnitsAndParser(unittest.TestCase):
         self.assertEqual(af.count_units("！！？？……"), 0)
 
     def test_sentence_splitter_handles_both_languages_and_decimals(self):
-        parts = [p[2] for p in af.split_sentences("Version 3.14 is out! 下一步：升级。Right?")]
+        parts = [
+            p[2]
+            for p in af.split_sentences("Version 3.14 is out! 下一步：升级。Right?")
+        ]
         self.assertEqual(parts, ["Version 3.14 is out!", "下一步：升级。", "Right?"])
 
     def test_metrics_expose_structural_positions(self):
@@ -609,7 +736,16 @@ class TestUnitsAndParser(unittest.TestCase):
 class TestProjectFiles(unittest.TestCase):
     def test_readme_has_required_sections_and_badge(self):
         text = (ROOT / "README.md").read_text(encoding="utf-8")
-        for sec in ("做什么", "怎么跑", "上游", "许可", "原创", "衡量口径", "诚实边界", "误报边界"):
+        for sec in (
+            "做什么",
+            "怎么跑",
+            "上游",
+            "许可",
+            "原创",
+            "衡量口径",
+            "诚实边界",
+            "误报边界",
+        ):
             self.assertIn(sec, text, sec)
         self.assertIn("TL;DR", text)
         self.assertIn("badge.svg", text)
@@ -619,7 +755,15 @@ class TestProjectFiles(unittest.TestCase):
 
     def test_ci_workflow_contract(self):
         ci = (ROOT / ".github" / "workflows" / "ci.yml").read_text(encoding="utf-8")
-        for token in ('"3.10"', '"3.12"', '"3.13"', "contents: read", "timeout-minutes:", "concurrency:", "unittest discover -s . -t ."):
+        for token in (
+            '"3.10"',
+            '"3.12"',
+            '"3.13"',
+            "contents: read",
+            "timeout-minutes:",
+            "concurrency:",
+            "unittest discover -s . -t .",
+        ):
             self.assertIn(token, ci, token)
         self.assertIn("pull_request", ci)
         self.assertIn("push", ci)

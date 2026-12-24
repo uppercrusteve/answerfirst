@@ -13,6 +13,7 @@
 
 退出码: 0 通过（无 warn，只有 info 或没有发现）；1 需改写；2 输入/参数错误。
 """
+
 from __future__ import annotations
 
 import argparse
@@ -151,16 +152,16 @@ PROCESS_EN = re.compile(
     r"^(?:(?:first|next|then|after that|afterwards|finally|also)\s*,?\s*)?"
     r"(?:(?:i|we)\s+(?:also\s+|first\s+|then\s+|just\s+|already\s+|have\s+|had\s+|quickly\s+)?"
     r"(?:checked|looked(?:\s+at|\s+into|\s+through)?|read|reviewed|ran|run|executed|tested|searched|"
-        r"inspected|examined|traced|updated|edited|modified|changed|patched|tried|verified|confirmed|"
-        r"completed|finished|removed|added|created|deleted|installed|cleaned|debugged|started|began|"
-        r"restarted|configured|moved|renamed|copied|rebuilt|recompiled|formatted|linted|profiled|"
-        r"benchmarked|merged|pushed|committed|deployed|re-?ran|walked through|went through|dug into|"
-        r"investigated|reproduced|opened|located)\b"
+    r"inspected|examined|traced|updated|edited|modified|changed|patched|tried|verified|confirmed|"
+    r"completed|finished|removed|added|created|deleted|installed|cleaned|debugged|started|began|"
+    r"restarted|configured|moved|renamed|copied|rebuilt|recompiled|formatted|linted|profiled|"
+    r"benchmarked|merged|pushed|committed|deployed|re-?ran|walked through|went through|dug into|"
+    r"investigated|reproduced|opened|located)\b"
     r"|(?:checked|looked at|reviewed|read|ran|executed|tested|searched|inspected|examined|traced|"
-        r"updated|edited|modified|changed|patched|tried|verified|confirmed|completed|finished|removed|"
-        r"added|created|deleted|installed|cleaned|debugged|reproduced|opened|located|started|began|"
-        r"restarted|configured|moved|renamed|copied|rebuilt|recompiled|formatted|linted|profiled|"
-        r"benchmarked|merged|pushed|committed|deployed|re-?ran)\b)",
+    r"updated|edited|modified|changed|patched|tried|verified|confirmed|completed|finished|removed|"
+    r"added|created|deleted|installed|cleaned|debugged|reproduced|opened|located|started|began|"
+    r"restarted|configured|moved|renamed|copied|rebuilt|recompiled|formatted|linted|profiled|"
+    r"benchmarked|merged|pushed|committed|deployed|re-?ran)\b)",
     re.I,
 )
 PROCESS_ZH_VERBS = (
@@ -171,7 +172,9 @@ PROCESS_ZH_VERBS = (
 )
 PROCESS_ZH = re.compile(
     r"^(?:(?:然后|接着|随后|最后|首先|先|之后|另外|同时|又)\s*,?\s*)?"
-    r"(?:(?:我|我们)\s*(?:先|又|也|已经|已|刚刚|刚|重新)?\s*(?:" + PROCESS_ZH_VERBS + r")"
+    r"(?:(?:我|我们)\s*(?:先|又|也|已经|已|刚刚|刚|重新)?\s*(?:"
+    + PROCESS_ZH_VERBS
+    + r")"
     r"|(?:已|已经)\s*(?:检查|查看|分析|梳理|了解|阅读|读|搜索|排查|定位|运行|跑|执行|测试|验证|确认|"
     r"复现|尝试|修改|改|更新|编辑|调整|删除|移除|添加|创建|配置|安装|清理|启动|重启|打开)(?:了|过)?)"
 )
@@ -197,7 +200,8 @@ RESULT_CUE = re.compile(
     r"(?:结论|原因|根因|因为|所以|因此|因而|导致|造成|问题(?:在于|出在|是)|答案|结果|发现|表明|说明|"
     r"证明|意味着|可以|可行|不可以|不行|需要|只需|建议|应该|应当|修复|已修|已解决|解决|通过|失败|报错|"
     r"成功|生效|正常|改为|改成|改用|使用|采用|删除|删掉|移除|替换|换成|现在(?:已|能|可以|会)|"
-    r"已经(?:修复|解决|通过|生效)|" + r"\b(?:because|therefore|thus|hence|so\b|found|root cause|cause|the issue is|"
+    r"已经(?:修复|解决|通过|生效)|"
+    + r"\b(?:because|therefore|thus|hence|so\b|found|root cause|cause|the issue is|"
     r"the problem is|the bug is|the answer|results?|passed|passes|passing|failed|fails|failing|error is|"
     r"succeeds|success|works|working|fixed|resolved|solution|recommend|should|could|can now|now returns|"
     r"now passes|to fix|conclusion|in short|bottom line|due to|which means|means that)\b)",
@@ -224,7 +228,9 @@ def classify_sentence(raw: str) -> tuple[str, str]:
     if PLAN_EN.match(text) or PLAN_ZH.match(text):
         if not STRONG_CUE.search(text):
             return "plan", text
-    if (PROCESS_EN.match(text) or PROCESS_ZH.match(text)) and not RESULT_CUE.search(text):
+    if (PROCESS_EN.match(text) or PROCESS_ZH.match(text)) and not RESULT_CUE.search(
+        text
+    ):
         return "process", text
     if count_units(text) == 0:
         return "empty", text
@@ -250,7 +256,10 @@ _CLOSER_PARTS = [
     r"祝你好运",
     r"编码愉快",
 ]
-_CLOSER_ONE = re.compile("(?:" + "|".join(f"(?:{p})" for p in _CLOSER_PARTS) + r")[\s,，;；!！。.~～…]*", re.I)
+_CLOSER_ONE = re.compile(
+    "(?:" + "|".join(f"(?:{p})" for p in _CLOSER_PARTS) + r")[\s,，;；!！。.~～…]*",
+    re.I,
+)
 
 
 def is_generic_closer(text: str) -> bool:
@@ -263,7 +272,7 @@ def is_generic_closer(text: str) -> bool:
         if not m or m.end() == 0:
             return False
         first = False
-        s = s[m.end():].lstrip(" ,，;；!！。.~～…")
+        s = s[m.end() :].lstrip(" ,，;；!！。.~～…")
     return not first
 
 
@@ -305,6 +314,7 @@ END_CONCLUSION_RE = re.compile(
 
 # ---------------------------------------------------------------- parsing
 
+
 @dataclass
 class Sentence:
     text: str
@@ -321,7 +331,9 @@ class Block:
     end_line: int
     offset: int
     text: str = ""
-    pieces: list[tuple[int, int, int, int]] = field(default_factory=list)  # joined_start, len, line_no, orig_offset
+    pieces: list[tuple[int, int, int, int]] = field(
+        default_factory=list
+    )  # joined_start, len, line_no, orig_offset
     items: list[dict[str, Any]] = field(default_factory=list)
     sentences: list[Sentence] = field(default_factory=list)
     content_lines: int = 0
@@ -432,7 +444,15 @@ def parse_blocks(content: str) -> tuple[list[Block], list[int]]:
 
         hm = HEADING_RE.match(raw)
         if hm:
-            blocks.append(Block("heading", line_no, line_no, line_start[line_no], text=(hm.group(1) or "").strip()))
+            blocks.append(
+                Block(
+                    "heading",
+                    line_no,
+                    line_no,
+                    line_start[line_no],
+                    text=(hm.group(1) or "").strip(),
+                )
+            )
             i += 1
             continue
 
@@ -442,7 +462,9 @@ def parse_blocks(content: str) -> tuple[list[Block], list[int]]:
                 j += 1
             end_line_no = lines[j - 1][0]
             rows = max(0, j - i - 2)
-            blocks.append(Block("table", line_no, end_line_no, line_start[line_no], rows=rows))
+            blocks.append(
+                Block("table", line_no, end_line_no, line_start[line_no], rows=rows)
+            )
             i = j
             continue
 
@@ -459,10 +481,20 @@ def parse_blocks(content: str) -> tuple[list[Block], list[int]]:
                     off = line_start[lines[j][0]] + m.start(3)
                     text = re.sub(r"^\[[ xX]\]\s+", "", text)
                     off += len(m.group(3)) - len(m.group(3).lstrip())
-                    item = {"line": lines[j][0], "offset": off, "text": text, "ordered": bool(re.match(r"\d", m.group(2)))}
+                    item = {
+                        "line": lines[j][0],
+                        "offset": off,
+                        "text": text,
+                        "ordered": bool(re.match(r"\d", m.group(2))),
+                    }
                     k = j + 1
                     # indented continuation lines belong to the same item
-                    while k < n and lines[k][1].strip() and not _block_start(lines, k) and lines[k][1][:1] in (" ", "\t"):
+                    while (
+                        k < n
+                        and lines[k][1].strip()
+                        and not _block_start(lines, k)
+                        and lines[k][1][:1] in (" ", "\t")
+                    ):
                         cont = lines[k][1].strip()
                         if text:
                             text = text + " " + cont
@@ -481,7 +513,9 @@ def parse_blocks(content: str) -> tuple[list[Block], list[int]]:
                         j = k
                         continue
                 break
-            blocks.append(Block("list", start_line_no, lines[j - 1][0], start_offset, items=items))
+            blocks.append(
+                Block("list", start_line_no, lines[j - 1][0], start_offset, items=items)
+            )
             i = j
             continue
 
@@ -496,7 +530,12 @@ def parse_blocks(content: str) -> tuple[list[Block], list[int]]:
                 if parts:
                     joined_len += 1  # joining space
                 pieces.append(
-                    {"start": joined_len, "length": len(text), "line": lines[j][0], "offset": line_start[lines[j][0]] + delta}
+                    {
+                        "start": joined_len,
+                        "length": len(text),
+                        "line": lines[j][0],
+                        "offset": line_start[lines[j][0]] + delta,
+                    }
                 )
                 parts.append(text)
                 joined_len += len(text)
@@ -509,7 +548,9 @@ def parse_blocks(content: str) -> tuple[list[Block], list[int]]:
                 lines[j - 1][0],
                 pieces[0]["offset"],
                 text=text_joined,
-                pieces=[(p["start"], p["length"], p["line"], p["offset"]) for p in pieces],
+                pieces=[
+                    (p["start"], p["length"], p["line"], p["offset"]) for p in pieces
+                ],
             )
             blocks.append(b)
         i = j
@@ -556,11 +597,14 @@ def build_sentences(blocks: list[Block]) -> None:
         elif b.kind == "list":
             for item in b.items:
                 for s, e, txt in split_sentences(item["text"]):
-                    b.sentences.append(Sentence(txt, item["offset"] + s, item["line"], "list"))
+                    b.sentences.append(
+                        Sentence(txt, item["offset"] + s, item["line"], "list")
+                    )
         # code / table / heading sentences are deliberately ignored
 
 
 # ---------------------------------------------------------------- analysis
+
 
 class _Ctx:
     def __init__(self, lines: list[int]):
@@ -595,7 +639,9 @@ def analyze(
     ctx = _Ctx(starts)
     findings: list[dict[str, Any]] = []
 
-    def add(rule: str, severity: str, offset: int, message: str, evidence: str = "") -> None:
+    def add(
+        rule: str, severity: str, offset: int, message: str, evidence: str = ""
+    ) -> None:
         line, col = ctx.loc(offset)
         findings.append(
             {
@@ -624,19 +670,29 @@ def analyze(
     para_units = [sum(count_units(s.text) for s in b.sentences) for b in paragraphs]
     list_units = [count_units(it["text"]) for lb in lists for it in lb.items]
     total_units = sum(para_units) + sum(list_units)
-    prose_sentences = [s for b in blocks if b.kind in ("paragraph", "list") for s in b.sentences]
+    prose_sentences = [
+        s for b in blocks if b.kind in ("paragraph", "list") for s in b.sentences
+    ]
 
     # ---------- structural positions
     first_structural = None
     before_struct = 0
     for b in blocks:
         if b.kind in ("heading", "list", "code", "table"):
-            first_structural = {"kind": b.kind, "line": b.start_line, "prose_units_before": before_struct}
+            first_structural = {
+                "kind": b.kind,
+                "line": b.start_line,
+                "prose_units_before": before_struct,
+            }
             break
         if b.kind == "paragraph":
             before_struct += sum(count_units(s.text) for s in b.sentences)
     if first_structural is None:
-        first_structural = {"kind": None, "line": None, "prose_units_before": before_struct}
+        first_structural = {
+            "kind": None,
+            "line": None,
+            "prose_units_before": before_struct,
+        }
 
     lead_block: Block | None = None
     for b in blocks:
@@ -651,7 +707,11 @@ def analyze(
     for b, u in zip(paragraphs, para_units):
         if u > longest_para_units:
             longest_para_units = u
-            longest_para = {"line": b.start_line, "units": u, "sentences": len(b.sentences)}
+            longest_para = {
+                "line": b.start_line,
+                "units": u,
+                "sentences": len(b.sentences),
+            }
     longest_sent = None
     longest_sent_units = 0
     for s in prose_sentences:
@@ -696,7 +756,13 @@ def analyze(
         "lead": lead_metrics,
         "longest_paragraph": longest_para,
         "longest_sentence": longest_sent,
-        "ending": {"kind": None, "line": None, "next_step": False, "conclusion_cue": False, "generic_closer": False},
+        "ending": {
+            "kind": None,
+            "line": None,
+            "next_step": False,
+            "conclusion_cue": False,
+            "generic_closer": False,
+        },
     }
     thresholds = {
         "max_lead_words": max_lead_words,
@@ -711,7 +777,9 @@ def analyze(
         score = round(max(0.0, 100.0 - warn_penalty), 1)
         grade = grade_for(score)
         passed = not any(f["severity"] == "warn" for f in findings)
-        findings_sorted = sorted(findings, key=lambda f: (f["line"], f["column"], f["rule"]))
+        findings_sorted = sorted(
+            findings, key=lambda f: (f["line"], f["column"], f["rule"])
+        )
         return {
             "tool": "answerfirst",
             "version": __version__,
@@ -728,16 +796,46 @@ def analyze(
     # ---------- empty / structured-only / short replies
     for c in codes:
         if not c.closed:
-            add("unclosed_code_fence", "info", c.offset, "代码围栏没有闭合；其后内容全部按代码处理，请检查 Markdown。", "")
+            add(
+                "unclosed_code_fence",
+                "info",
+                c.offset,
+                "代码围栏没有闭合；其后内容全部按代码处理，请检查 Markdown。",
+                "",
+            )
     if total_units == 0:
         if codes:
-            add("code_only_reply", "info", codes[0].offset, "回复只有代码块（或代码块后没有可读正文）；不惩罚代码本身，按通过处理。", "")
+            add(
+                "code_only_reply",
+                "info",
+                codes[0].offset,
+                "回复只有代码块（或代码块后没有可读正文）；不惩罚代码本身，按通过处理。",
+                "",
+            )
         elif tables:
-            add("structured_only_reply", "info", tables[0].offset, "回复只有表格；表格不参与正文长度，按通过处理。", "")
+            add(
+                "structured_only_reply",
+                "info",
+                tables[0].offset,
+                "回复只有表格；表格不参与正文长度，按通过处理。",
+                "",
+            )
         elif headings:
-            add("structured_only_reply", "info", headings[0].offset, "回复只有标题；按通过处理。", "")
+            add(
+                "structured_only_reply",
+                "info",
+                headings[0].offset,
+                "回复只有标题；按通过处理。",
+                "",
+            )
         else:
-            add("no_measurable_content", "info", 0, "没有可测量的正文、列表、代码或表格。", "")
+            add(
+                "no_measurable_content",
+                "info",
+                0,
+                "没有可测量的正文、列表、代码或表格。",
+                "",
+            )
         return result()
 
     substantive = [s for s in prose_sentences if s.kind == "substantive"]
@@ -746,7 +844,13 @@ def analyze(
     # short single-sentence replies are treated as direct answers
     if total_units <= SHORT_REPLY_UNITS and len(non_empty) <= 1:
         first_off = non_empty[0].offset if non_empty else 0
-        add("short_reply", "info", first_off, f"短回复（{total_units} 单位，单句）按直接回答处理，不检查首段结构。", non_empty[0].text if non_empty else "")
+        add(
+            "short_reply",
+            "info",
+            first_off,
+            f"短回复（{total_units} 单位，单句）按直接回答处理，不检查首段结构。",
+            non_empty[0].text if non_empty else "",
+        )
         _ending_metrics(metrics, blocks, total_units, add)
         return result()
 
@@ -763,7 +867,13 @@ def analyze(
             if has_process
             else "通篇只有寒暄或复述，没有给出实质结论。"
         )
-        add("no_conclusion", "warn", first_off, msg, non_empty[0].text if non_empty else "")
+        add(
+            "no_conclusion",
+            "warn",
+            first_off,
+            msg,
+            non_empty[0].text if non_empty else "",
+        )
     else:
         first_sub_off = substantive[0].offset
         if lead_block is not None:
@@ -796,21 +906,57 @@ def analyze(
                     plan_s = plan_s or s
             if lead_has_sub:
                 if filler_seen:
-                    add("filler_opening", "warn", seq[0].offset, "开头有寒暄/客套，结论被推后；直接给结论或下一步。", seq[0].text)
+                    add(
+                        "filler_opening",
+                        "warn",
+                        seq[0].offset,
+                        "开头有寒暄/客套，结论被推后；直接给结论或下一步。",
+                        seq[0].text,
+                    )
                 if restate_seen:
-                    add("restates_question", "warn", seq[0].offset, "开头在复述问题而不是给结论；把回答提前。", seq[0].text)
+                    add(
+                        "restates_question",
+                        "warn",
+                        seq[0].offset,
+                        "开头在复述问题而不是给结论；把回答提前。",
+                        seq[0].text,
+                    )
                 if plan_seen:
-                    add("plan_before_conclusion", "warn", seq[0].offset, "开头先宣布计划/过程，结论排在其后；先给结论。", seq[0].text)
+                    add(
+                        "plan_before_conclusion",
+                        "warn",
+                        seq[0].offset,
+                        "开头先宣布计划/过程，结论排在其后；先给结论。",
+                        seq[0].text,
+                    )
             else:
                 # lead has no substantive sentence; first substantive is later in the reply
                 if filler_seen:
-                    add("filler_opening", "warn", lead_block.offset, "首段只有寒暄/客套，实质结论出现在后文；直接给结论或下一步。", lead_block.text)
+                    add(
+                        "filler_opening",
+                        "warn",
+                        lead_block.offset,
+                        "首段只有寒暄/客套，实质结论出现在后文；直接给结论或下一步。",
+                        lead_block.text,
+                    )
                 if restate_seen:
                     off = restate_s.offset if restate_s is not None else seq[0].offset
-                    add("restates_question", "warn", off, "首段只在复述问题，结论出现在后文；先给结论。", restate_s.text if restate_s is not None else lead_block.text)
+                    add(
+                        "restates_question",
+                        "warn",
+                        off,
+                        "首段只在复述问题，结论出现在后文；先给结论。",
+                        restate_s.text if restate_s is not None else lead_block.text,
+                    )
                 if plan_seen or process_seen:
                     off = plan_s.offset if plan_s is not None else seq[0].offset
-                    add("plan_before_conclusion", "warn", off, "首段只是计划或过程叙述，结论出现在后文；先给结论。", plan_s.text if plan_s is not None else lead_block.text)
+                    add(
+                        "plan_before_conclusion",
+                        "warn",
+                        off,
+                        "首段只是计划或过程叙述，结论出现在后文；先给结论。",
+                        plan_s.text if plan_s is not None else lead_block.text,
+                    )
         # filler deeper in the paragraph before any substantive? handled via sentence kinds above
         if lead_metrics is not None:
             if lead_metrics["units"] > max_lead_words:
@@ -828,12 +974,30 @@ def analyze(
             if b is lead_block:
                 continue
             if u > max_paragraph_words:
-                add("paragraph_long", "warn", b.offset, f"段落 {u} 单位 > 阈值 {max_paragraph_words}；拆短或改成列表。", b.text)
+                add(
+                    "paragraph_long",
+                    "warn",
+                    b.offset,
+                    f"段落 {u} 单位 > 阈值 {max_paragraph_words}；拆短或改成列表。",
+                    b.text,
+                )
     for s in prose_sentences:
         if s.block_kind == "paragraph" and count_units(s.text) > max_sentence_words:
-            add("sentence_long", "warn", s.offset, f"句子 {count_units(s.text)} 单位 > 阈值 {max_sentence_words}；拆成短句。", s.text)
+            add(
+                "sentence_long",
+                "warn",
+                s.offset,
+                f"句子 {count_units(s.text)} 单位 > 阈值 {max_sentence_words}；拆成短句。",
+                s.text,
+            )
     if total_units > max_total_words:
-        add("total_long", "warn", 0, f"总阅读量 {total_units} 单位（正文+列表，代码/表格不计）> 阈值 {max_total_words}；考虑压缩或分层。", "")
+        add(
+            "total_long",
+            "warn",
+            0,
+            f"总阅读量 {total_units} 单位（正文+列表，代码/表格不计）> 阈值 {max_total_words}；考虑压缩或分层。",
+            "",
+        )
 
     # ---------- leading long code before any substantive prose
     first_sub_index = None
@@ -857,14 +1021,22 @@ def analyze(
                     )
                     warned_code = True
             elif not warned_code:
-                add("short_code_first", "info", b.offset, f"开头代码块 {b.content_lines} 行，未超过 {max_code_lines} 行阈值，不计为埋没。", "")
+                add(
+                    "short_code_first",
+                    "info",
+                    b.offset,
+                    f"开头代码块 {b.content_lines} 行，未超过 {max_code_lines} 行阈值，不计为埋没。",
+                    "",
+                )
 
     # ---------- ending metrics already computed; no extra mutation
     _ = ending
     return result()
 
 
-def _ending_metrics(metrics: dict[str, Any], blocks: list[Block], total_units: int, add) -> dict[str, Any]:
+def _ending_metrics(
+    metrics: dict[str, Any], blocks: list[Block], total_units: int, add
+) -> dict[str, Any]:
     """Fill metrics['ending']; emit info/warn about ending where warranted."""
     ending = metrics["ending"]
     meaningful = [b for b in blocks if b.kind in ("paragraph", "list", "code", "table")]
@@ -875,7 +1047,9 @@ def _ending_metrics(metrics: dict[str, Any], blocks: list[Block], total_units: i
     last_para = paras[-1] if paras else None
 
     def para_has_next(b: Block | None) -> bool:
-        return bool(b and any(NEXT_STEP_RE.match(strip_md(s.text)) for s in b.sentences))
+        return bool(
+            b and any(NEXT_STEP_RE.match(strip_md(s.text)) for s in b.sentences)
+        )
 
     def para_has_conclusion(b: Block | None) -> bool:
         return bool(b and END_CONCLUSION_RE.search(strip_md(b.text)))
@@ -894,11 +1068,29 @@ def _ending_metrics(metrics: dict[str, Any], blocks: list[Block], total_units: i
         ending["next_step"] = prev_next
         ending["conclusion_cue"] = prev_concl
         if prev_next or prev_concl:
-            add("closing_pleasantry", "info", last.offset, "结尾有泛泛客套，但前文已有下一步或结论，仅作提示。", last.text)
+            add(
+                "closing_pleasantry",
+                "info",
+                last.offset,
+                "结尾有泛泛客套，但前文已有下一步或结论，仅作提示。",
+                last.text,
+            )
         elif total_units >= 60:
-            add("vague_ending", "warn", last.offset, "结尾只有泛泛客套，没有具体下一步或结论；换成具体行动或落点。", last.text)
+            add(
+                "vague_ending",
+                "warn",
+                last.offset,
+                "结尾只有泛泛客套，没有具体下一步或结论；换成具体行动或落点。",
+                last.text,
+            )
         else:
-            add("generic_closer", "info", last.offset, "以泛泛客套结尾；短回复可接受。", last.text)
+            add(
+                "generic_closer",
+                "info",
+                last.offset,
+                "以泛泛客套结尾；短回复可接受。",
+                last.text,
+            )
         return ending
 
     if last.kind == "list":
@@ -906,10 +1098,16 @@ def _ending_metrics(metrics: dict[str, Any], blocks: list[Block], total_units: i
         ending["line"] = last.start_line
         ending["next_step"] = list_has_next(last)
         if not ending["next_step"]:
-            ending["conclusion_cue"] = bool(END_CONCLUSION_RE.search(strip_md(last.text)))
+            ending["conclusion_cue"] = bool(
+                END_CONCLUSION_RE.search(strip_md(last.text))
+            )
         return ending
 
-    anchor = last_para if last.kind in ("code", "table") else (last if last.kind == "paragraph" else None)
+    anchor = (
+        last_para
+        if last.kind in ("code", "table")
+        else (last if last.kind == "paragraph" else None)
+    )
     if anchor is None:
         return ending
     ending["kind"] = last.kind if last.kind in ("code", "table") else "paragraph"
@@ -919,16 +1117,35 @@ def _ending_metrics(metrics: dict[str, Any], blocks: list[Block], total_units: i
     if ending["next_step"]:
         return ending
     if ending["conclusion_cue"]:
-        add("no_explicit_next_step", "info", anchor.offset, "结尾以结论收束，未见明确行动指令；陈述型回答可接受。", "")
+        add(
+            "no_explicit_next_step",
+            "info",
+            anchor.offset,
+            "结尾以结论收束，未见明确行动指令；陈述型回答可接受。",
+            "",
+        )
         return ending
     if total_units >= 120:
-        add("missing_next_step", "warn", anchor.offset, "长回复结尾既没有明确下一步，也没有落点结论；用具体行动或结论收束。", anchor.text)
+        add(
+            "missing_next_step",
+            "warn",
+            anchor.offset,
+            "长回复结尾既没有明确下一步，也没有落点结论；用具体行动或结论收束。",
+            anchor.text,
+        )
     else:
-        add("no_explicit_next_step", "info", anchor.offset, "结尾未见明确下一步或结论线索；回复不长，仅作提示。", "")
+        add(
+            "no_explicit_next_step",
+            "info",
+            anchor.offset,
+            "结尾未见明确下一步或结论线索；回复不长，仅作提示。",
+            "",
+        )
     return ending
 
 
 # ---------------------------------------------------------------- reporting
+
 
 def format_report(result: dict[str, Any]) -> str:
     m = result["metrics"]
@@ -954,16 +1171,28 @@ def format_report(result: dict[str, Any]) -> str:
     lines.append(f"首段: {lead_txt}")
     fs = m["first_structural_block"]
     if fs["kind"]:
-        lines.append(f"首个结构块: {fs['kind']} 行{fs['line']}，之前正文 {fs['prose_units_before']} 单位")
+        lines.append(
+            f"首个结构块: {fs['kind']} 行{fs['line']}，之前正文 {fs['prose_units_before']} 单位"
+        )
     else:
-        lines.append(f"首个结构块: 无（标题/列表/代码/表格均未出现），正文 {fs['prose_units_before']} 单位")
+        lines.append(
+            f"首个结构块: 无（标题/列表/代码/表格均未出现），正文 {fs['prose_units_before']} 单位"
+        )
     lp = m.get("longest_paragraph")
     ls = m.get("longest_sentence")
     lines.append(
         "最长段落: "
-        + (f"行{lp['line']} {lp['units']} 单位/{lp['sentences']} 句（阈值 {t['max_paragraph_words']}）" if lp else "无")
+        + (
+            f"行{lp['line']} {lp['units']} 单位/{lp['sentences']} 句（阈值 {t['max_paragraph_words']}）"
+            if lp
+            else "无"
+        )
         + " | 最长句: "
-        + (f"行{ls['line']} {ls['units']} 单位（阈值 {t['max_sentence_words']}）" if ls else "无")
+        + (
+            f"行{ls['line']} {ls['units']} 单位（阈值 {t['max_sentence_words']}）"
+            if ls
+            else "无"
+        )
     )
     e = m["ending"]
     lines.append(
@@ -980,28 +1209,72 @@ def format_report(result: dict[str, Any]) -> str:
         lines.append(f"发现（{len(warns)} warn / {len(infos)} info，按位置排序）：")
         for f in result["findings"]:
             ev = f" — “{f['evidence']}”" if f["evidence"] else ""
-            lines.append(f"  [{f['severity'].upper()}] 行 {f['line']}:{f['column']}（字符 {f['offset']}，0 起） {f['rule']}: {f['message']}{ev}")
+            lines.append(
+                f"  [{f['severity'].upper()}] 行 {f['line']}:{f['column']}（字符 {f['offset']}，0 起） {f['rule']}: {f['message']}{ev}"
+            )
         if warns:
             lines.append("")
-            lines.append("优先处理 WARN：把结论或下一步提前、拆开过长段落/句子；改写后重跑。")
+            lines.append(
+                "优先处理 WARN：把结论或下一步提前、拆开过长段落/句子；改写后重跑。"
+            )
     lines.append("提示：只看结构线索，不判断事实正确性；不确定时以人工判断为准。")
     return "\n".join(lines)
 
 
 # ---------------------------------------------------------------- CLI
 
+
 def build_parser() -> argparse.ArgumentParser:
     p = argparse.ArgumentParser(
         prog="answerfirst",
         description="检查一段 Agent 回复是否把结论/下一步埋在寒暄、计划、过程流水、长段落或大段代码后面（离线启发式，只读，不改写）。",
     )
-    p.add_argument("path", nargs="?", default="-", help="Markdown/纯文本文件路径；'-' 或省略从 stdin 读取（UTF-8）")
-    p.add_argument("--json", action="store_true", help="输出机读 JSON（含 score/grade/findings/metrics）")
-    p.add_argument("--max-lead-words", type=int, default=DEFAULT_MAX_LEAD_WORDS, metavar="N", help=f"首段允许的最大单位数（默认 {DEFAULT_MAX_LEAD_WORDS}；1 个英文词或 1 个汉字 = 1 单位）")
-    p.add_argument("--max-paragraph-words", type=int, default=DEFAULT_MAX_PARAGRAPH_WORDS, metavar="N", help=f"非首段正文段落上限（默认 {DEFAULT_MAX_PARAGRAPH_WORDS}）")
-    p.add_argument("--max-sentence-words", type=int, default=DEFAULT_MAX_SENTENCE_WORDS, metavar="N", help=f"正文单句上限（默认 {DEFAULT_MAX_SENTENCE_WORDS}）")
-    p.add_argument("--max-total-words", type=int, default=DEFAULT_MAX_TOTAL_WORDS, metavar="N", help=f"总阅读量上限，含段落与列表，不含代码/表格（默认 {DEFAULT_MAX_TOTAL_WORDS}）")
-    p.add_argument("--max-code-lines", type=int, default=DEFAULT_MAX_CODE_LINES, metavar="N", help=f"结论前代码块允许的最大内容行数（默认 {DEFAULT_MAX_CODE_LINES}）")
+    p.add_argument(
+        "path",
+        nargs="?",
+        default="-",
+        help="Markdown/纯文本文件路径；'-' 或省略从 stdin 读取（UTF-8）",
+    )
+    p.add_argument(
+        "--json",
+        action="store_true",
+        help="输出机读 JSON（含 score/grade/findings/metrics）",
+    )
+    p.add_argument(
+        "--max-lead-words",
+        type=int,
+        default=DEFAULT_MAX_LEAD_WORDS,
+        metavar="N",
+        help=f"首段允许的最大单位数（默认 {DEFAULT_MAX_LEAD_WORDS}；1 个英文词或 1 个汉字 = 1 单位）",
+    )
+    p.add_argument(
+        "--max-paragraph-words",
+        type=int,
+        default=DEFAULT_MAX_PARAGRAPH_WORDS,
+        metavar="N",
+        help=f"非首段正文段落上限（默认 {DEFAULT_MAX_PARAGRAPH_WORDS}）",
+    )
+    p.add_argument(
+        "--max-sentence-words",
+        type=int,
+        default=DEFAULT_MAX_SENTENCE_WORDS,
+        metavar="N",
+        help=f"正文单句上限（默认 {DEFAULT_MAX_SENTENCE_WORDS}）",
+    )
+    p.add_argument(
+        "--max-total-words",
+        type=int,
+        default=DEFAULT_MAX_TOTAL_WORDS,
+        metavar="N",
+        help=f"总阅读量上限，含段落与列表，不含代码/表格（默认 {DEFAULT_MAX_TOTAL_WORDS}）",
+    )
+    p.add_argument(
+        "--max-code-lines",
+        type=int,
+        default=DEFAULT_MAX_CODE_LINES,
+        metavar="N",
+        help=f"结论前代码块允许的最大内容行数（默认 {DEFAULT_MAX_CODE_LINES}）",
+    )
     p.add_argument("--version", action="version", version=f"answerfirst {__version__}")
     return p
 
